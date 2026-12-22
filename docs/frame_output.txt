@@ -1,0 +1,12 @@
+Video: Video1.mp4
+
+Frame 0 | Timestamp: 0.000000 | Width: 3840 | Height: 2160
+Frame 1 | Timestamp: 0.040000 | Width: 3840 | Height: 2160
+Frame 2 | Timestamp: 0.080000 | Width: 3840 | Height: 2160
+Frame 3 | Timestamp: 0.120000 | Width: 3840 | Height: 2160
+Frame 4 | Timestamp: 0.160000 | Width: 3840 | Height: 2160
+Frame 5 | Timestamp: 0.200000 | Width: 3840 | Height: 2160
+Frame 6 | Timestamp: 0.240000 | Width: 3840 | Height: 2160
+Frame 7 | Timestamp: 0.280000 | Width: 3840 | Height: 2160
+Frame 8 | Timestamp: 0.320000 | Width: 3840 | Height: 2160
+Frame 9 | Timestamp: 0.360000 | Width: 3840 | Height: 2160
