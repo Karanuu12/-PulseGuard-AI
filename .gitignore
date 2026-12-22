@@ -25,7 +25,6 @@ datasets/manifests/*
 !datasets/manifests/README.md
 models/*
 !models/README.md
-*.mp4
 *.mov
 *.avi
 *.mkv
