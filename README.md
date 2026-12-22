@@ -61,7 +61,7 @@ Open http://127.0.0.1:8000/health or /docs. Optional groups: `vision`, `research
 
 ## Team workflow
 
-Read [roles](docs/team_roles.md), [roadmap](docs/roadmap.md), [architecture](docs/architecture.md), [research](docs/research.md), and [contributing](CONTRIBUTING.md). Never upload private faces, raw datasets, API keys or model binaries to this public repository.
+Read [roles](docs/team_roles.md), [roadmap](docs/roadmap.md), [architecture](docs/architecture.md), [research](docs/research.md), [computer vision](docs/computer_vision.md), and [contributing](CONTRIBUTING.md). Never upload private faces, raw datasets, API keys or model binaries to this public repository.
 
 ## Research boundaries
 
