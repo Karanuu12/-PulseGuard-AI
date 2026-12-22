@@ -246,7 +246,7 @@ def test_missing_optional_metadata_is_not_fabricated(monkeypatch):
 
     monkeypatch.setattr(metadata_module, "av", FakeAV, raising=False)
 
-    metadata = inspect_video(Path("whatever.mp4"))
+    metadata = inspect_video(Path(__file__))
 
     assert metadata["width"] == 320
     assert metadata["height"] == 240
