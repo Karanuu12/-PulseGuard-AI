@@ -100,6 +100,14 @@ def inspect_video(path: Path) -> dict[str, Any]:
         ``frame_timing`` (str)
             ``"constant"``, ``"variable"``, or ``"unknown"`` when the
             timestamps do not allow a reliable classification.
+        ``timing_classification`` (str)
+            Alias of ``frame_timing``.
+        ``is_constant_frame_rate`` / ``is_variable_frame_rate`` (bool | None)
+            ``True``/``False`` when timing is classified, else ``None``.
+        ``time_base`` (float | None)
+            Stream PTS time base in seconds (top-level convenience form;
+            the nested ``presentation_timestamps.time_base`` keeps the
+            exact rational string form).
         ``presentation_timestamps`` (dict)
             Observed PTS information: ``available`` (bool), ``time_base``
             (str | None, e.g. ``"1/25"``), ``first_pts_s`` /
@@ -112,16 +120,20 @@ def inspect_video(path: Path) -> dict[str, Any]:
         FileNotFoundError: If ``path`` does not exist or is not a file.
         ImportError: If PyAV (``av``, the ``vision`` extra) is not
             installed.
-        ValueError: If the file cannot be opened, contains no video
-            stream, or no frame can be decoded.
+        ValueError: If the file cannot be opened or contains no video
+            stream. A stream whose headers carry no optional fields (or that
+            yields no decodable frames) still returns its header fields,
+            with the unavailable fields reported as ``None``/``"unknown"``.
     """
     path = Path(path)
     if not path.is_file():
         raise FileNotFoundError(f"Video file not found: {path}")
-    av = _import_av()
+    # Honour a module-level ``av`` if one was injected (tests patch it);
+    # otherwise import PyAV lazily via the decoder's checked helper.
+    av_module = globals().get("av") or _import_av()
 
     try:
-        container = av.open(str(path))
+        container = av_module.open(str(path))
     except OSError:
         raise
     except Exception as exc:
@@ -143,8 +155,6 @@ def inspect_video(path: Path) -> dict[str, Any]:
 
         # --- Observed PTS scan: stream frames, keep only scalars. ---
         scan = _scan_presentation_timestamps(container, stream, path)
-        if scan["decoded_frame_count"] == 0:
-            raise ValueError(f"No frames could be decoded from video: {path}")
         if width is None:
             width = scan["first_frame_width"]
         if height is None:
@@ -153,11 +163,22 @@ def inspect_video(path: Path) -> dict[str, Any]:
         if header_frame_count is not None:
             frame_count: int | None = header_frame_count
             frame_count_source: str | None = "container_header"
-        else:
+        elif scan["decoded_frame_count"] > 0:
             frame_count = scan["decoded_frame_count"]
             frame_count_source = "decoded_stream"
+        else:  # neither header nor decoded count: unavailable, not invented
+            frame_count = None
+            frame_count_source = None
 
-        container_format = getattr(container.format, "name", None)
+        container_format = getattr(getattr(container, "format", None), "name", None)
+        frame_timing = scan["frame_timing"]
+        stream_time_base = getattr(stream, "time_base", None)
+        try:
+            time_base_s = float(stream_time_base) if stream_time_base else None
+        except (TypeError, ValueError, ZeroDivisionError):
+            time_base_s = None
+        if time_base_s is not None and not (math.isfinite(time_base_s) and time_base_s > 0):
+            time_base_s = None
         return {
             "filename": path.name,
             "status": "ok",
@@ -172,7 +193,17 @@ def inspect_video(path: Path) -> dict[str, Any]:
             "decoded_frame_count": scan["decoded_frame_count"],
             "codec": codec,
             "format": container_format or None,
-            "frame_timing": scan["frame_timing"],
+            "frame_timing": frame_timing,
+            "timing_classification": frame_timing,
+            "is_constant_frame_rate": (
+                True if frame_timing == "constant"
+                else False if frame_timing == "variable" else None
+            ),
+            "is_variable_frame_rate": (
+                True if frame_timing == "variable"
+                else False if frame_timing == "constant" else None
+            ),
+            "time_base": time_base_s,
             "presentation_timestamps": scan["presentation_timestamps"],
         }
     finally:
