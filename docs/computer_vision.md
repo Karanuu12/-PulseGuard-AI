@@ -59,6 +59,20 @@ Annotate a single image and save a preview:
 python -m pulseguard.face_detection.visualization --image input.png --output preview.png
 ```
 
+### Reproducible demo (no personal photo)
+
+This creates a local deterministic drawn face (the same synthetic face used by
+tests), then writes an annotated ROI preview. The `runs/` folder is gitignored.
+
+```powershell
+python -c "from tests.test_computer_vision import synthetic_face_image; import cv2, pathlib; pathlib.Path('runs').mkdir(exist_ok=True); img=synthetic_face_image(); cv2.imwrite('runs/roi_input.png', cv2.cvtColor(img, cv2.COLOR_RGB2BGR))"
+python -m pulseguard.face_detection.visualization --image runs/roi_input.png --output runs/roi_demo.png
+```
+
+The output image shows all three anatomical ROIs with distinct colors and labels:
+green = forehead, blue = left cheek (image-left / subject-right), red = right
+cheek (image-right / subject-left).
+
 Use the modules directly in Python:
 
 ```python

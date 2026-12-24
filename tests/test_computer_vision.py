@@ -129,6 +129,74 @@ def test_build_rois_produces_nonoverlapping_skin_masks():
 
 
 @requires_model
+def test_forehead_mask_excludes_hair_and_eyebrows():
+    image = synthetic_face_image()
+    with FaceLandmarkDetector() as detector:
+        face = detector.detect(VideoFrame(0, 0.0, image))[0]
+    rois = build_rois(face, 512, 512)
+
+    # Forbidden forehead areas in the synthetic face: hair ellipse and eyebrow ellipses.
+    forbidden = np.zeros((512, 512), dtype=np.uint8)
+    cv2.ellipse(forbidden, (256, 55), (110, 45), 0, 0, 360, 255, -1)  # hair
+    for cx in (205, 307):
+        cv2.ellipse(forbidden, (cx, 180), (32, 8), 0, 0, 360, 255, -1)  # eyebrows
+    forbidden = forbidden > 0
+
+    forehead = rois["forehead"].mask
+    assert int(forehead.sum()) > 500
+    assert not np.any(forehead & forbidden)
+    # Forehead skin should sit above the eye line (eyes are drawn around y=215).
+    ys, _ = np.where(forehead)
+    assert float(ys.mean()) < 180
+
+
+@requires_model
+def test_cheek_masks_exclude_eyes_lips_and_background():
+    image = synthetic_face_image()
+    with FaceLandmarkDetector() as detector:
+        face = detector.detect(VideoFrame(0, 0.0, image))[0]
+    rois = build_rois(face, 512, 512)
+
+    # Forbidden cheek areas in the synthetic face: eyes and lips.
+    eyes_lips = np.zeros((512, 512), dtype=np.uint8)
+    for cx in (205, 307):
+        cv2.ellipse(eyes_lips, (cx, 215), (24, 12), 0, 0, 360, 255, -1)  # eye whites
+        cv2.circle(eyes_lips, (cx, 215), 8, 255, -1)  # pupils
+    cv2.ellipse(eyes_lips, (256, 340), (45, 14), 0, 0, 360, 255, -1)  # lips
+    eyes_lips = eyes_lips > 0
+    background = np.all(image == np.array([210, 210, 210]), axis=2)
+
+    for name in ("left_cheek", "right_cheek"):
+        mask = rois[name].mask
+        assert int(mask.sum()) > 500
+        assert not np.any(mask & eyes_lips)
+        assert not np.any(mask & background)
+        # Cheek skin should be below the eyes.
+        ys, xs = np.where(mask)
+        assert float(ys.mean()) > 215
+        # Left/right cheek ROIs should stay on their image side.
+        if name == "left_cheek":
+            assert float(xs.mean()) < 256
+        else:
+            assert float(xs.mean()) > 256
+
+
+@requires_model
+def test_roi_masks_contain_only_skin_pixels():
+    image = synthetic_face_image()
+    with FaceLandmarkDetector() as detector:
+        face = detector.detect(VideoFrame(0, 0.0, image))[0]
+    rois = build_rois(face, 512, 512)
+
+    skin = np.array([180, 150, 120], dtype=np.uint8)  # face fill color in synthetic_face_image()
+    for name, region in rois.items():
+        pixels = image[region.mask]
+        assert len(pixels) > 500
+        # Every selected pixel must be face skin, not hair/eyebrows/eyes/lips/background.
+        assert np.all(pixels == skin), f"{name} contains non-skin pixels"
+
+
+@requires_model
 def test_shrink_reduces_roi_area():
     with FaceLandmarkDetector() as detector:
         face = detector.detect(VideoFrame(0, 0.0, synthetic_face_image()))[0]
