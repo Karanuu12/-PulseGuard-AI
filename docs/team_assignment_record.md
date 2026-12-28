@@ -8,7 +8,7 @@
 | Co-lead | Krisha | `Krishaa-Codes` |
 | Member 1 | Wagar | `Waqarkhan-888` |
 | Member 2 | Rishi | `rishihabade2008-cyber` |
-| Member 3 | Prakriti | `Lord-Grim888` |
+| Member 3 | Prakriti | `Prakriti367` |
 | Member 4 | Sahil | `Sahildev0013` |
 | Member 5 | Shreyasha | `shreyashasalaskar` |
 
