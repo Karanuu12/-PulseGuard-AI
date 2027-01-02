@@ -33,9 +33,9 @@ def _write_video(path: Path, pts_list: list[int]) -> Path:
     container = av.open(str(path), "w")
     try:
         stream = container.add_stream("mpeg4", rate=FPS)
-        stream.cctx.width = WIDTH
-        stream.cctx.height = HEIGHT
-        stream.cctx.pix_fmt = "yuv420p"
+        stream.codec_context.width = WIDTH
+        stream.codec_context.height = HEIGHT
+        stream.codec_context.pix_fmt = "yuv420p"
         for index, pts in enumerate(pts_list):
             array = np.full((HEIGHT, WIDTH, 3), index * 25, dtype=np.uint8)
             frame = av.VideoFrame.from_ndarray(array, format="rgb24")
@@ -71,9 +71,9 @@ def audio_only_file(tmp_path_factory: pytest.TempPathFactory) -> Path:
     try:
         container = av.open(str(path), "w")
         stream = container.add_stream("aac")
-        stream.cctx.sample_rate = 44100
-        stream.cctx.layout = "mono"
-        stream.cctx.format = "fltp"
+        stream.codec_context.sample_rate = 44100
+        stream.codec_context.layout = "mono"
+        stream.codec_context.format = "fltp"
         for index in range(4):
             frame = av.AudioFrame(format="fltp", layout="mono", samples=1024)
             frame.pts = index * 1024

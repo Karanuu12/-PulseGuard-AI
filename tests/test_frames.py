@@ -35,9 +35,9 @@ def synthetic_video(tmp_path_factory: pytest.TempPathFactory) -> Path:
     container = av.open(str(path), "w")
     try:
         stream = container.add_stream("mpeg4", rate=FPS)
-        stream.cctx.width = WIDTH
-        stream.cctx.height = HEIGHT
-        stream.cctx.pix_fmt = "yuv420p"
+        stream.codec_context.width = WIDTH
+        stream.codec_context.height = HEIGHT
+        stream.codec_context.pix_fmt = "yuv420p"
         for index in range(FRAME_COUNT):
             # Distinct, increasing grey level per frame to prove ordering.
             array = np.full((HEIGHT, WIDTH, 3), index * 25, dtype=np.uint8)
